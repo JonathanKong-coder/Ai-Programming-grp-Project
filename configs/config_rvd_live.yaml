@@ -1,0 +1,42 @@
+project_name: hk_housing_price_prediction_rvd_live
+random_state: 42
+
+paths:
+  raw_data_dir: data/raw
+  processed_data_dir: data/processed
+  model_dir: models
+  report_dir: reports
+
+
+data_sources:
+  - name: rvd_private_domestic_avg_prices_monthly
+    url: https://www.rvd.gov.hk/datagovhk/1.2M.csv
+    source_type: rvd_private_domestic_prices_monthly
+    verify_ssl: false
+    parse_options:
+      header_row: 1
+    required_columns:
+      - transaction_date
+      - district
+      - saleable_area_sqft
+      - price_hkd
+
+schema:
+  date_col: transaction_date
+  district_col: district
+  area_col: saleable_area_sqft
+  price_col: price_hkd
+
+model:
+  target: price_hkd
+  categorical_features:
+    - district
+    - property_type
+  numeric_features:
+    - saleable_area_sqft
+    - transaction_year
+    - transaction_month
+  candidate_models:
+    - linear_regression
+    - random_forest
+

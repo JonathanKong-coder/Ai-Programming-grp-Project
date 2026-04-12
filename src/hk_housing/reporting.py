@@ -11,6 +11,26 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+PLOT_TITLES = {
+    "scatter_area_vs_price": "Saleable Area vs Price",
+    "scatter_time_vs_price": "Time vs Price",
+}
+
+
+def _district_error_summary(predictions_df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
+    summary = (
+        predictions_df.groupby("district", as_index=False)
+        .agg(
+            observations=("district", "size"),
+            mae_hkd=("abs_error_hkd", "mean"),
+            mape_pct=("abs_percentage_error", "mean"),
+        )
+        .sort_values(by="mae_hkd", ascending=False)
+        .head(limit)
+    )
+    return summary
+
+
 def write_scatter_plots(report_dir: Path, feature_df: pd.DataFrame) -> dict[str, str]:
     """Generate scatter graphs for exploratory analysis."""
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -78,6 +98,18 @@ def write_metrics_report(
         lines.append(f"Selected model: `{selected.get('name', 'unknown')}`")
         lines.append("")
 
+    lines.append("| Model | MAE | RMSE | MAPE |")
+    lines.append("|---|---:|---:|---:|")
+
+    for model_name, model_metrics in metrics.items():
+        if model_name == "selected_model":
+            continue
+        lines.append(
+            f"| {model_name} | {model_metrics['mae']:.2f} | {model_metrics['rmse']:.2f} | {model_metrics['mape']:.4f} |"
+        )
+
+    lines.append("")
+
     for model_name, model_metrics in metrics.items():
         if model_name == "selected_model":
             continue
@@ -89,16 +121,34 @@ def write_metrics_report(
 
     if analysis_plots:
         lines.append("## Scatter Analysis Outputs")
-        for plot_name, plot_path in analysis_plots.items():
-            lines.append(f"- {plot_name}: `{plot_path}`")
+        lines.append("These scatter diagrams summarize key relationships in the dataset.")
         lines.append("")
+        for plot_name, plot_path in analysis_plots.items():
+            plot_file = Path(plot_path).name
+            lines.append(f"### {PLOT_TITLES.get(plot_name, plot_name)}")
+            lines.append(f"- File: `{plot_file}`")
+            lines.append(f"![{plot_name}]({plot_file})")
+            lines.append("")
+        lines.append("")
+
+    lines.append("## How to predict prices for future years")
+    lines.append("1. Train the model with the latest data:")
+    lines.append("   `PYTHONPATH=src python scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .`")
+    lines.append("2. Prepare a CSV (for example: `data/processed/future_inputs.csv`) with these columns:")
+    lines.append("   `transaction_date,district,property_type,saleable_area_sqft`")
+    lines.append("3. Run future prediction:")
+    lines.append("   `PYTHONPATH=src python scripts/predict_future.py --input-csv data/processed/future_inputs.csv --project-root . --output-csv reports/future_predictions.csv`")
+    lines.append("4. Open `reports/future_predictions.csv` to review predicted prices.")
+    lines.append("")
 
     if predictions_path:
         lines.append("## Prediction outputs")
-        lines.append(f"- Full prediction table (CSV): `{predictions_path}`")
+        lines.append(f"- Full prediction table (CSV): `{Path(predictions_path).name}`")
         lines.append("")
 
     if predictions_preview is not None and not predictions_preview.empty:
+        district_summary = _district_error_summary(predictions_preview)
+
         preview = predictions_preview.copy()
         preview["actual_price_hkd"] = preview["actual_price_hkd"].round(0)
         preview["predicted_price_hkd"] = preview["predicted_price_hkd"].round(0)
@@ -119,6 +169,23 @@ def write_metrics_report(
                 f"{row.abs_percentage_error:.2f}% |"
             )
         lines.append("")
+
+        lines.append("## Error by district")
+        lines.append("This helps show where the model performs better or worse across locations.")
+        lines.append("")
+        lines.append("| District | Observations | Mean Abs Error (HKD) | Mean Error % |")
+        lines.append("|---|---:|---:|---:|")
+        for row in district_summary.itertuples(index=False):
+            lines.append(
+                f"| {row.district} | {int(row.observations)} | {row.mae_hkd:,.2f} | {row.mape_pct * 100:.2f}% |"
+            )
+        lines.append("")
+
+    lines.append("## Limitations and next steps")
+    lines.append("- The current model uses public data features only, so it cannot directly capture policy changes, interest rates, or district-level supply shocks.")
+    lines.append("- Predictions are strongest when future records are similar to the historical training data.")
+    lines.append("- Next steps could include more public datasets, rolling validation, and district trend features.")
+    lines.append("")
 
     report_path.write_text("\n".join(lines), encoding="utf-8")
 

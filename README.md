@@ -20,7 +20,8 @@ Predict Hong Kong housing transaction prices using public data from `data.gov.hk
 │   ├── milestones.md
 │   └── project_scope.md
 ├── scripts/
-│   └── run_pipeline.py
+│   ├── run_pipeline.py
+│   └── predict_future.py
 ├── src/
 │   └── hk_housing/
 │       ├── config.py
@@ -50,8 +51,29 @@ Expected outputs:
 - `reports/metrics.json`
 - `reports/metrics.md`
 - `reports/predictions.csv`
+- `reports/future_predictions.csv` (after running future prediction script)
 - `reports/scatter_area_vs_price.png`
 - `reports/scatter_time_vs_price.png`
+
+## Predict for future years
+
+1. Train or retrain the model:
+
+```bash
+PYTHONPATH=src python scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .
+```
+
+2. Prepare an input CSV (for example `data/processed/future_inputs.csv`) with columns:
+
+`transaction_date,district,property_type,saleable_area_sqft`
+
+3. Generate predictions:
+
+```bash
+PYTHONPATH=src python scripts/predict_future.py --input-csv data/processed/future_inputs.csv --project-root . --output-csv reports/future_predictions.csv
+```
+
+The output `reports/future_predictions.csv` includes your original input fields and `predicted_price_hkd`.
 
 ## Run tests
 

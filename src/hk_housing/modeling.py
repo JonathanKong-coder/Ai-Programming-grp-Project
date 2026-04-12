@@ -13,7 +13,13 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 def time_split(df: pd.DataFrame, test_ratio: float = 0.2) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if not 0 < test_ratio < 1:
+        raise ValueError("test_ratio must be between 0 and 1.")
+
     split_index = int(len(df) * (1 - test_ratio))
+    if split_index <= 0 or split_index >= len(df):
+        raise ValueError("Not enough rows to perform a time-based train/test split.")
+
     train_df = df.iloc[:split_index].copy()
     test_df = df.iloc[split_index:].copy()
     return train_df, test_df
@@ -54,7 +60,8 @@ def train_and_select_model(
     categorical_features = model_cfg["categorical_features"]
     numeric_features = model_cfg["numeric_features"]
 
-    train_df, test_df = time_split(df)
+    test_ratio = float(model_cfg.get("test_ratio", 0.2))
+    train_df, test_df = time_split(df, test_ratio=test_ratio)
     X_train = train_df[categorical_features + numeric_features]
     y_train = train_df[target].to_numpy()
     X_test = test_df[categorical_features + numeric_features]

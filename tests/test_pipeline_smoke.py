@@ -52,4 +52,10 @@ Jun-24,105000,92500,85000,125000,102500,93000
 
     metrics_md = Path(results["metrics_md"]).read_text(encoding="utf-8")
     assert "Prediction sample (test data)" in metrics_md
+    assert "## Scatter Analysis Outputs" in metrics_md
+    assert "![scatter_area_vs_price]" in metrics_md
+    assert "![scatter_time_vs_price]" in metrics_md
+    assert "## How to predict prices for future years" in metrics_md
+    assert "## Error by district" in metrics_md
+    assert "## Limitations and next steps" in metrics_md
 

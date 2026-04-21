@@ -36,13 +36,17 @@ Predict Hong Kong housing transaction prices using public data from `data.gov.hk
 └── requirements.txt
 ```
 
+## Requirements
+
+- **Python 3.8+** (not Python 2)
+
 ## Quick start
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-PYTHONPATH=src python scripts/run_pipeline.py --config configs/config.yaml --project-root .
+PYTHONPATH=src python3 scripts/run_pipeline.py --config configs/config.yaml --project-root .
 ```
 
 Expected outputs:
@@ -60,7 +64,7 @@ Expected outputs:
 1. Train or retrain the model:
 
 ```bash
-PYTHONPATH=src python scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .
+PYTHONPATH=src python3 scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .
 ```
 
 2. Prepare an input CSV (for example `data/processed/future_inputs.csv`) with columns:
@@ -70,7 +74,7 @@ PYTHONPATH=src python scripts/run_pipeline.py --config configs/config_rvd_live.y
 3. Generate predictions:
 
 ```bash
-PYTHONPATH=src python scripts/predict_future.py --input-csv data/processed/future_inputs.csv --project-root . --output-csv reports/future_predictions.csv
+PYTHONPATH=src python3 scripts/predict_future.py --input-csv data/processed/future_inputs.csv --project-root . --output-csv reports/future_predictions.csv
 ```
 
 The output `reports/future_predictions.csv` includes your original input fields and `predicted_price_hkd`.
@@ -78,7 +82,7 @@ The output `reports/future_predictions.csv` includes your original input fields 
 ## Run tests
 
 ```bash
-PYTHONPATH=src pytest -q
+PYTHONPATH=src python3 -m pytest -q
 ```
 
 ## Data sources (data.gov.hk only)
@@ -96,7 +100,7 @@ This project includes `configs/config_rvd_live.yaml`, preconfigured to use:
 Run with live data:
 
 ```bash
-PYTHONPATH=src python scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .
+PYTHONPATH=src python3 scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .
 ```
 
 Schema expected by this starter version:

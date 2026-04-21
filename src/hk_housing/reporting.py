@@ -11,6 +11,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+"""Create the visual and written outputs for the housing-price project.
+
+The report layer turns model results into submission-friendly artifacts such as
+scatter plots, metrics summaries, and an easy-to-read markdown report.
+"""
+
+
 PLOT_TITLES = {
     "scatter_area_vs_price": "Saleable Area vs Price",
     "scatter_time_vs_price": "Time vs Price",
@@ -18,6 +25,7 @@ PLOT_TITLES = {
 
 
 def _district_error_summary(predictions_df: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
+    """Summarize model error by district so weaker areas are easy to spot."""
     summary = (
         predictions_df.groupby("district", as_index=False)
         .agg(
@@ -32,9 +40,10 @@ def _district_error_summary(predictions_df: pd.DataFrame, limit: int = 5) -> pd.
 
 
 def write_scatter_plots(report_dir: Path, feature_df: pd.DataFrame) -> dict[str, str]:
-    """Generate scatter graphs for exploratory analysis."""
+    """Generate the scatter graphs used in the exploratory analysis section."""
     report_dir.mkdir(parents=True, exist_ok=True)
 
+    # Area vs price shows the size/price relationship expected in housing markets.
     area_price_path = report_dir / "scatter_area_vs_price.png"
     plt.figure(figsize=(8, 5))
     plt.scatter(
@@ -50,6 +59,7 @@ def write_scatter_plots(report_dir: Path, feature_df: pd.DataFrame) -> dict[str,
     plt.savefig(area_price_path, dpi=140)
     plt.close()
 
+    # Time vs price helps show whether prices trend upward or downward over time.
     month_trend_path = report_dir / "scatter_time_vs_price.png"
     plt.figure(figsize=(8, 5))
     plt.scatter(
@@ -78,6 +88,7 @@ def write_metrics_report(
     predictions_path: str | None = None,
     predictions_preview: pd.DataFrame | None = None,
 ) -> None:
+    """Write a markdown report that explains the model results and analysis."""
     report_path.parent.mkdir(parents=True, exist_ok=True)
     lines = ["# Hong Kong Housing Price Prediction Report", ""]
 
@@ -132,6 +143,7 @@ def write_metrics_report(
         lines.append("")
 
     lines.append("## How to predict prices for future years")
+    # Keep the end-user instructions short so the report works as a submission handout.
     lines.append("1. Train the model with the latest data:")
     lines.append("   `PYTHONPATH=src python scripts/run_pipeline.py --config configs/config_rvd_live.yaml --project-root .`")
     lines.append("2. Prepare a CSV (for example: `data/processed/future_inputs.csv`) with these columns:")
@@ -191,11 +203,13 @@ def write_metrics_report(
 
 
 def write_metrics_json(output_path: Path, metrics: dict[str, Any]) -> None:
+    """Persist model metrics in machine-readable JSON format."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
 
 def write_predictions_csv(output_path: Path, predictions_df: pd.DataFrame) -> str:
+    """Persist the held-out prediction table for later inspection."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     predictions_df.to_csv(output_path, index=False)
     return str(output_path)

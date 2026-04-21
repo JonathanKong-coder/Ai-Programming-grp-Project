@@ -12,7 +12,16 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
+"""Train and compare regression models for the Hong Kong housing dataset.
+
+This module keeps the evaluation process time-aware so the model is tested on
+later records rather than a random split, which better reflects a forecasting
+use case.
+"""
+
+
 def time_split(df: pd.DataFrame, test_ratio: float = 0.2) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split the data chronologically to reduce look-ahead bias."""
     if not 0 < test_ratio < 1:
         raise ValueError("test_ratio must be between 0 and 1.")
 
@@ -26,6 +35,7 @@ def time_split(df: pd.DataFrame, test_ratio: float = 0.2) -> tuple[pd.DataFrame,
 
 
 def build_preprocessor(categorical_features: list[str], numeric_features: list[str]) -> ColumnTransformer:
+    """Create the shared preprocessing steps used by every candidate model."""
     return ColumnTransformer(
         transformers=[
             (
@@ -40,6 +50,7 @@ def build_preprocessor(categorical_features: list[str], numeric_features: list[s
 
 
 def candidate_estimators(random_state: int) -> dict[str, Any]:
+    """Return the small model pool used for baseline comparison."""
     return {
         "linear_regression": LinearRegression(),
         "random_forest": RandomForestRegressor(
@@ -55,6 +66,11 @@ def train_and_select_model(
     df: pd.DataFrame,
     config: dict[str, Any],
 ) -> tuple[Pipeline, dict[str, dict[str, float]], pd.DataFrame]:
+    """Train candidate models, evaluate them, and return the best pipeline.
+
+    The function also returns a prediction table for the held-out test period so
+    reporting can show actual-vs-predicted values and error summaries.
+    """
     model_cfg = config["model"]
     target = model_cfg["target"]
     categorical_features = model_cfg["categorical_features"]
@@ -77,6 +93,7 @@ def train_and_select_model(
     best_pred: np.ndarray | None = None
 
     for model_name in model_cfg["candidate_models"]:
+        # Each candidate gets the same preprocessing so the comparison is fair.
         estimator = estimators[model_name]
         pipeline = Pipeline(
             steps=[("preprocessor", preprocessor), ("estimator", estimator)]
@@ -91,6 +108,7 @@ def train_and_select_model(
         }
         metrics[model_name] = model_metrics
 
+        # RMSE is used as the selection criterion because it penalizes large pricing errors.
         if model_metrics["rmse"] < best_rmse:
             best_rmse = model_metrics["rmse"]
             best_name = model_name
@@ -102,6 +120,7 @@ def train_and_select_model(
 
     metrics["selected_model"] = {"name": best_name, "rmse": best_rmse}
     date_col = config["schema"]["date_col"]
+    # Keep a compact prediction table for the report and error analysis.
     predictions_df = test_df[[date_col, "district", "property_type", "saleable_area_sqft"]].copy()
     predictions_df = predictions_df.rename(columns={date_col: "transaction_date"})
     predictions_df["actual_price_hkd"] = y_test

@@ -105,31 +105,15 @@ The report also includes a district-level error summary. This is useful because 
 
 From this summary, the model appears to perform better in Kowloon and the New Territories than in Hong Kong Island for the sample test period.
 
-### 9. How Future-Year Predictions Are Made
-The project includes a script for predicting future prices using the trained model.
+### 9. What We Achieved
+This project delivered a complete end-to-end machine learning workflow using only public Hong Kong housing data. Key achievements include:
 
-#### Required input columns
-Prepare a CSV file with the following fields:
-
-- `transaction_date`
-- `district`
-- `property_type`
-- `saleable_area_sqft`
-
-#### Prediction command
-
-```bash
-PYTHONPATH=src python scripts/predict_future.py --input-csv data/processed/future_inputs.csv --project-root . --output-csv reports/future_predictions.csv
-```
-
-#### How it works
-1. the input CSV is loaded
-2. dates are validated and converted into year/month features
-3. the saved model is loaded from `models/best_model.joblib`
-4. the model predicts `predicted_price_hkd`
-5. the results are saved to `reports/future_predictions.csv`
-
-This allows the group to estimate prices for later years by supplying future dates and property details.
+- built a reproducible pipeline from data ingestion to reporting
+- cleaned and transformed raw government data into model-ready features
+- produced scatter-graph-based analysis to explain key price relationships
+- trained and compared baseline models with time-aware evaluation
+- selected a stronger final model (Random Forest) based on objective metrics
+- generated prediction outputs and district-level error analysis for interpretation
 
 ### 10. Limitations
 Although the project works well as a university prototype, it still has some limitations:

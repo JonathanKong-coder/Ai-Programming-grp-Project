@@ -10,6 +10,9 @@ from hk_housing.config import load_config
 from hk_housing.features import prepare_future_prediction_frame
 
 
+"""Load the trained model and generate price predictions for future inputs."""
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Predict Hong Kong housing prices for future dates using trained model"
@@ -52,9 +55,11 @@ def main() -> None:
     output_path = _resolve(project_root, args.output_csv)
 
     df = pd.read_csv(args.input_csv)
+    # Reuse the same validation and feature preparation logic as training.
     df = prepare_future_prediction_frame(df, config)
 
     model = joblib.load(model_path)
+    # The trained model expects the same feature columns that were used during fitting.
     prediction_features = [
         "district",
         "property_type",

@@ -8,12 +8,26 @@ import pandas as pd
 import requests
 
 
+"""Ingest public Hong Kong housing datasets and normalize them for training.
+
+The project is built around data.gov.hk sources, so this module focuses on
+loading remote CSV data and reshaping any source-specific tables into the
+common schema used by the feature and modeling stages.
+"""
+
+
 class DataIngestionError(RuntimeError):
     """Raised when no valid source data can be loaded."""
 
 
 def _transform_rvd_private_domestic_monthly_prices(frame: pd.DataFrame) -> pd.DataFrame:
-    """Convert wide RVD monthly class table into canonical training rows."""
+    """Convert the wide RVD monthly class table into canonical training rows.
+
+    The RVD dataset publishes private domestic prices by property class and
+    broad region in a wide table. For modeling, we turn those columns into one
+    record per month/class/region pair and estimate a saleable-area proxy from
+    the class label so the rows match the project training schema.
+    """
     class_area_sqm = {
         "A": 30.0,
         "B": 55.0,
@@ -46,6 +60,8 @@ def _transform_rvd_private_domestic_monthly_prices(frame: pd.DataFrame) -> pd.Da
     )
     long_df = long_df.dropna(subset=["class_letter", "district", "price_per_sqm_hkd"])
 
+    # Use a representative area per class so monthly price-per-sqm values can
+    # be converted into an approximate transaction price for modeling.
     long_df["area_sqm_proxy"] = long_df["class_letter"].map(class_area_sqm)
     long_df["saleable_area_sqft"] = long_df["area_sqm_proxy"] * 10.7639
     long_df["transaction_date"] = pd.to_datetime(long_df["Month"], format="%b-%y")
@@ -69,6 +85,7 @@ def _load_from_url(
     verify_ssl: bool = True,
     header_row: int | None = None,
 ) -> pd.DataFrame:
+    """Download a CSV file from a URL and parse it into a DataFrame."""
     response = requests.get(url, timeout=timeout_seconds, verify=verify_ssl)
     response.raise_for_status()
     if header_row is None:
@@ -77,7 +94,12 @@ def _load_from_url(
 
 
 def ingest_data(config: dict[str, Any], project_root: Path) -> pd.DataFrame:
-    """Load dataset from configured public URLs."""
+    """Load and normalize all configured public data sources.
+
+    Each source can optionally declare a source_type so the loader knows when a
+    dataset needs custom reshaping before it can be concatenated with the rest
+    of the training data.
+    """
     data_sources = config.get("data_sources", [])
     if not data_sources:
         raise DataIngestionError(
@@ -97,6 +119,8 @@ def ingest_data(config: dict[str, Any], project_root: Path) -> pd.DataFrame:
         )
         source_type = source.get("source_type")
         if source_type == "rvd_private_domestic_prices_monthly":
+            # This dataset is published in a different shape from the rest of the
+            # sources, so normalize it before enforcing the shared schema.
             frame = _transform_rvd_private_domestic_monthly_prices(frame)
 
         required_columns = source.get("required_columns", [])
